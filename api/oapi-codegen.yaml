@@ -1,0 +1,6 @@
+package: apigen
+output: internal/api/api.gen.go
+generate:
+  std-http-server: true
+  models: true
+  embedded-spec: true

@@ -1,0 +1,13 @@
+{
+  "name": "mongo-bib-pdv",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Post-deployment verification: drives the local stack with Playwright.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.50.1",
+    "mongodb": "6.13.0"
+  }
+}

@@ -1,0 +1,44 @@
+# Build output
+build/
+dist/
+*.exe
+*.test
+*.out
+
+# Go
+vendor/
+coverage.txt
+
+# Node / SPA
+node_modules/
+.vercel/
+.npm/
+*.log
+
+# OpenTofu / Terraform
+.secrets/
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+crash.log
+crash.*.log
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Secrets directory — never commit real credentials
+.secrets/*
+!.secrets/.gitkeep
+!.secrets/*.example
+!.secrets/README.md
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

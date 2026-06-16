@@ -1,0 +1,23 @@
+.git
+.gitignore
+.idea
+.vscode
+.DS_Store
+
+# Build / test artifacts
+cover.out
+coverage.txt
+*.test
+*.out
+*.exe
+build/
+dist/
+
+# Local env
+.env
+.env.*
+!.env.example
+
+# Docker
+Dockerfile
+.dockerignore

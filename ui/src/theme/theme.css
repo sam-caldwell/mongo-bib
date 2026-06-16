@@ -1,0 +1,147 @@
+/*
+ * SpecifyJS components read design tokens via CSS custom properties
+ * (var(--color-bg), var(--color-text), var(--color-border), ...) with hardcoded
+ * LIGHT fallbacks. The framework ships no :root defaults and no theme provider,
+ * so the app owns these tokens. We define them here and flip them with a
+ * data-theme attribute on <html> set by useTheme.
+ */
+
+:root,
+[data-theme="light"] {
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f9fafb;
+  --color-bg-muted: #eff6ff;
+  --color-text: #1f2937;
+  --color-text-muted: #6b7280;
+  --color-border: #e5e7eb;
+
+  /* App-shell chrome (header, links, headings) — not framework tokens. */
+  --app-bg: #ffffff;
+  --app-text: #1f2937;
+  --app-link: #2563eb;
+  --app-header-border: #e5e7eb;
+}
+
+[data-theme="dark"] {
+  --color-bg: #1a1a1a;
+  --color-bg-subtle: #242424;
+  --color-bg-muted: #1e293b;
+  --color-text: #e5e7eb;
+  --color-text-muted: #9ca3af;
+  --color-border: #3a3a3a;
+  /* Subtle zebra stripe — just above the canvas so alternating rows read
+     gently in dark mode (the framework hardcodes a near-white #f9fafb stripe). */
+  --color-row-stripe: #1f1f1f;
+
+  --app-bg: #161616;
+  --app-text: #e5e7eb;
+  --app-link: #60a5fa;
+  --app-header-border: #3a3a3a;
+}
+
+/* Drive the page canvas so the whole SPA (not just token-aware widgets)
+   re-themes. color-scheme also flips native form-control rendering. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+a {
+  color: var(--app-link);
+}
+
+/*
+ * Several SpecifyJS form controls (TextField, Select, MultilineField, the
+ * search input) inline hardcoded light colors instead of the --color-* tokens,
+ * so they stay white in dark mode. Those colors come from the element's inline
+ * style attribute, so the overrides need !important to win. Native inputs only.
+ */
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: var(--color-bg-subtle) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+/*
+ * Surface components (Card, Modal panel, DataGrid header) hardcode white/near-
+ * white backgrounds inline. With the page text now light, that yields light-on-
+ * light. Remap those surfaces to the dark tokens (inline styles -> !important).
+ */
+[data-theme="dark"] .card,
+[data-theme="dark"] [role="dialog"],
+[data-theme="dark"] [role="document"],
+[data-theme="dark"] [role="alertdialog"] {
+  background-color: var(--color-bg) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+[data-theme="dark"] th {
+  background-color: var(--color-bg-subtle) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+[data-theme="dark"] td {
+  border-color: var(--color-border) !important;
+}
+
+/*
+ * DataGrid striped rows get an inline near-white background (#f9fafb) on every
+ * other row, which is glaring on the dark canvas. Repaint those rows (the
+ * framework stripes 0-based odd indices -> 1-based even children) with a subtle
+ * dark stripe. Inline style -> needs !important.
+ */
+[data-theme="dark"] tbody tr:nth-child(even) {
+  background-color: var(--color-row-stripe) !important;
+}
+
+/*
+ * DataGrid cells, Pagination, field labels and Modal headings hardcode DARK
+ * text inline (built for a light bg), which is illegible on the dark canvas.
+ * Force them to the light text token. Scoped to structural elements so colored
+ * surfaces (primary/danger Buttons, Alerts, links) keep their own contrast.
+ */
+[data-theme="dark"] table,
+[data-theme="dark"] thead,
+[data-theme="dark"] tbody,
+[data-theme="dark"] tr,
+[data-theme="dark"] td,
+[data-theme="dark"] label,
+[data-theme="dark"] legend,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] .nav-wrapper,
+[data-theme="dark"] .nav-wrapper * {
+  color: var(--color-text) !important;
+}
+
+/*
+ * Ghost/secondary Buttons hardcode dark text on a transparent/white bg. Light
+ * text reads on both the dark canvas and the (still light) colored variants,
+ * so a blanket button text override is safe.
+ */
+[data-theme="dark"] button {
+  color: var(--color-text) !important;
+}
+
+/*
+ * Pagination prev/next buttons hardcode a white background; with light text
+ * that is white-on-white. Give the non-active page buttons a dark surface.
+ * (The active page button keeps its blue fill, which already contrasts.)
+ */
+[data-theme="dark"] .nav-wrapper button:not([aria-current="page"]) {
+  background-color: var(--color-bg-subtle) !important;
+  border-color: var(--color-border) !important;
+}
