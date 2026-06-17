@@ -19,11 +19,14 @@ export type QueryOperation = "list" | "get" | "count" | "search";
 /** Write operations carried in a {@link MutateRequest}. */
 export type MutateOperation = "create" | "update" | "delete";
 
-/** Body of POST /api/v1/query. `id` is for `get`; paging/sort for `list`. */
+/** Body of POST /api/v1/query. `id` is for `get`; `search` is the free-text
+ *  term required by `search`; paging/sort for `list`/`search`. */
 export interface QueryRequest {
   resource: Resource;
   operation: QueryOperation;
   id?: string;
+  /** Free-text term; required when operation is `search`. */
+  search?: string;
   filter?: Record<string, unknown>;
   sort?: Record<string, 1 | -1>;
   page?: number;

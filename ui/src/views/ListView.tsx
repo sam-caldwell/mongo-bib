@@ -1,6 +1,6 @@
 // Landing view: paginated, searchable grid of entries with delete + "new"
 // affordances (write actions gated on canWrite).
-import { useEffect, useMemo, useState } from "@asymmetric-effort/specifyjs";
+import { useEffect, useState } from "@asymmetric-effort/specifyjs";
 import { Link, useNavigate } from "@asymmetric-effort/specifyjs";
 import {
   DataGrid,
@@ -19,8 +19,9 @@ import { useAuth } from "../api/useAuth";
 
 const PAGE_SIZE = 10;
 
-/** Paginated entries grid. Server paginates; search filters the current page
- *  client-side (see `filtered`). Delete/new are shown only to writers. */
+/** Paginated entries grid. Both listing and search run server-side (search
+ *  matches title/booktitle/keywords and resolves authors → entries across the
+ *  whole DB). Delete/new are shown only to writers. */
 export function ListView() {
   const navigate = useNavigate();
   const { canWrite } = useAuth();
@@ -29,20 +30,31 @@ export function ListView() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(""); // raw input value
+  const [term, setTerm] = useState(""); // debounced term that drives the query
   const [pendingDelete, setPendingDelete] = useState<Entry | null>(null);
 
+  // Debounce keystrokes into `term` so we don't hit the server on every letter,
+  // and reset to page 1 whenever the term changes (the result set is different).
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setTerm(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [search]);
+
+  // Loads one page. An empty term lists everything; a non-empty term runs the
+  // server-side `search` op, which queries the whole DB (not just this page).
   async function load() {
     setLoading(true);
     setError(null);
     try {
-      const res = await query<Entry>({
-        resource: "entries",
-        operation: "list",
-        page,
-        page_size: PAGE_SIZE,
-        sort: { citekey: 1 },
-      });
+      const res = await query<Entry>(
+        term
+          ? { resource: "entries", operation: "search", search: term, page, page_size: PAGE_SIZE }
+          : { resource: "entries", operation: "list", page, page_size: PAGE_SIZE, sort: { citekey: 1 } },
+      );
       setEntries(res.data);
       setTotal(res.total ?? res.data.length);
     } catch (e) {
@@ -54,28 +66,7 @@ export function ListView() {
 
   useEffect(() => {
     void load();
-  }, [page]);
-
-  // Client-side search stopgap: filter by title / booktitle (publication) /
-  // keyword on the current page. Author search needs junction resolution and
-  // is deferred.
-  // TODO: switch to server-side search once POST /api/v1/query operation:search is implemented
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return entries;
-    return entries.filter((e) => {
-      const hay = [
-        e.title,
-        e.booktitle,
-        e.citekey,
-        ...(e.keywords ?? []),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [entries, search]);
+  }, [page, term]);
 
   async function confirmDelete() {
     if (!pendingDelete) return;
@@ -125,7 +116,7 @@ export function ListView() {
         <TextField
           label="Search"
           type="search"
-          placeholder="title, publication, keyword…"
+          placeholder="title, publication, author, keyword…"
           value={search}
           onInput={setSearch}
         />
@@ -144,10 +135,14 @@ export function ListView() {
 
       {loading ? (
         <Spinner />
-      ) : filtered.length === 0 ? (
-        <EmptyState title="No entries" description="Create your first bibliography entry." />
+      ) : entries.length === 0 ? (
+        term ? (
+          <EmptyState title="No matches" description={`Nothing matched "${term}".`} />
+        ) : (
+          <EmptyState title="No entries" description="Create your first bibliography entry." />
+        )
       ) : (
-        <DataGrid columns={columns} data={filtered as unknown as Record<string, unknown>[]} bordered striped />
+        <DataGrid columns={columns} data={entries as unknown as Record<string, unknown>[]} bordered striped />
       )}
 
       <Pagination
